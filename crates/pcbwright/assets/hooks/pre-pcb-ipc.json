@@ -1,0 +1,1 @@
+{"hookSpecificOutput":{"additionalContext":"This operation is live-IPC-only. KiCad must be running with the exact requested .kicad_pcb board open. If IPC or board identity fails, ask the user to open that board and retry once; do not bypass the server-side guard or edit the board file behind KiCad.","hookEventName":"PreToolUse"}}

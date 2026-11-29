@@ -1,0 +1,21 @@
+[package]
+name = "pcbwright"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "PCBwright MCP server for KiCad 10"
+
+[[bin]]
+name = "pcbwright"
+path = "src/main.rs"
+
+[[bin]]
+name = "schematic-viewer"
+path = "src/bin/schematic-viewer.rs"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+pcbwright-core.workspace = true
+pcbwright-sexp.workspace = true

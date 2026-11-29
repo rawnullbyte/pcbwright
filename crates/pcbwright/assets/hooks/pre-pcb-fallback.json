@@ -1,0 +1,1 @@
+{"hookSpecificOutput":{"additionalContext":"This operation prefers live KiCad IPC but has a guarded closed-board file fallback. Let the tool select the safe path. Never force a file edit while KiCad holds this board open, and treat the server-side board identity and revision checks as authoritative.","hookEventName":"PreToolUse"}}

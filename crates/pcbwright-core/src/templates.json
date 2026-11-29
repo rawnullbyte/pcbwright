@@ -1,0 +1,475 @@
+{
+  "buck_converter": {
+    "category": "power/switching",
+    "components": [
+      {
+        "lib_id": "Regulator_Switching:TPS563200",
+        "notes": "3A sync buck, 4.5-17V input. Substitute: AP63356, MP2315, SY8089",
+        "ref_prefix": "U",
+        "value": "TPS563200DDCR"
+      },
+      {
+        "lib_id": "Device:L",
+        "notes": "Inductor \u2014 check datasheet for recommended value and saturation current > Iout*1.3",
+        "quantity": 1,
+        "ref_prefix": "L",
+        "value": "4.7uH"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "Input capacitors \u2014 X5R/X7R ceramic, voltage rating > Vin*1.5",
+        "package": "0805",
+        "quantity": 2,
+        "ref_prefix": "C",
+        "value": "10uF"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "Output capacitors \u2014 low ESR ceramic",
+        "package": "0805",
+        "quantity": 2,
+        "ref_prefix": "C",
+        "value": "22uF"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "Boot cap",
+        "package": "0402",
+        "quantity": 1,
+        "ref_prefix": "C",
+        "value": "100nF"
+      },
+      {
+        "lib_id": "Device:R",
+        "notes": "Feedback upper resistor \u2014 adjust for target Vout",
+        "package": "0402",
+        "quantity": 1,
+        "ref_prefix": "R",
+        "value": "100k"
+      },
+      {
+        "lib_id": "Device:R",
+        "notes": "Feedback lower resistor \u2014 Vout = Vref * (1 + Rtop/Rbot)",
+        "package": "0402",
+        "quantity": 1,
+        "ref_prefix": "R",
+        "value": "49.9k"
+      }
+    ],
+    "connections": [
+      {
+        "from": "U.VIN",
+        "notes": "Input power",
+        "to_net": "VIN"
+      },
+      {
+        "from": "U.SW",
+        "notes": "Switch node to inductor",
+        "to": "L1.1"
+      },
+      {
+        "from": "L1.2",
+        "notes": "Inductor output",
+        "to_net": "VOUT"
+      },
+      {
+        "from": "U.FB",
+        "notes": "Feedback voltage divider",
+        "to_net": "VOUT",
+        "via": "voltage divider R_top/R_bot"
+      },
+      {
+        "from": "U.BOOT",
+        "notes": "Bootstrap cap from BOOT to SW"
+      },
+      {
+        "from": "U.GND",
+        "notes": "Power ground \u2014 kelvin sense to output cap GND",
+        "to_net": "GND"
+      }
+    ],
+    "description": "Synchronous buck converter with input/output caps, inductor, and feedback resistors. Generic topology \u2014 adapt MPN and passives to your voltage/current needs.",
+    "design_notes": "Layout is critical: keep input caps close to VIN/GND pins, keep SW trace short and wide (high di/dt), keep feedback divider close to FB pin away from SW node. Ground plane under inductor improves EMI. Calculate passives from datasheet \u2014 do NOT guess values.",
+    "id": "buck_converter",
+    "name": "Buck Converter (Step-Down)",
+    "references": [
+      "TI SLVA477: Application Note for TPS563200"
+    ],
+    "tags": [
+      "buck",
+      "step-down",
+      "switching",
+      "regulator",
+      "power"
+    ]
+  },
+  "i2c_pullups": {
+    "category": "connectivity/i2c",
+    "components": [
+      {
+        "lib_id": "Device:R",
+        "notes": "SDA and SCL pull-ups. Use 2.2k for fast-mode (400kHz), 1k for fast-mode plus (1MHz)",
+        "package": "0402",
+        "quantity": 2,
+        "ref_prefix": "R",
+        "value": "4.7k"
+      }
+    ],
+    "connections": [
+      {
+        "from": "R1.1",
+        "notes": "I2C data line",
+        "to_net": "SDA"
+      },
+      {
+        "from": "R1.2",
+        "notes": "Pull to I2C bus voltage",
+        "to_net": "VCC_3V3"
+      },
+      {
+        "from": "R2.1",
+        "notes": "I2C clock line",
+        "to_net": "SCL"
+      },
+      {
+        "from": "R2.2",
+        "notes": "Pull to I2C bus voltage",
+        "to_net": "VCC_3V3"
+      }
+    ],
+    "description": "Standard I2C pull-up resistors for SDA and SCL lines.",
+    "design_notes": "One set of pull-ups per I2C bus \u2014 do NOT add pull-ups on every device. Value depends on bus speed and capacitance. 4.7k is safe for standard mode (100kHz) with <400pF bus capacitance.",
+    "id": "i2c_pullups",
+    "name": "I2C Bus Pull-ups",
+    "references": [
+      "NXP UM10204: I2C-bus specification"
+    ],
+    "tags": [
+      "i2c",
+      "pull-up",
+      "bus"
+    ]
+  },
+  "ldo_3v3": {
+    "category": "power/regulator",
+    "components": [
+      {
+        "lib_id": "Regulator_Linear:AMS1117-3.3",
+        "notes": "3.3V 1A LDO \u2014 substitute AP2112, MCP1700, etc.",
+        "ref_prefix": "U",
+        "value": "AMS1117-3.3"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "Input capacitor \u2014 ceramic X5R or X7R",
+        "package": "0805",
+        "quantity": 1,
+        "ref_prefix": "C",
+        "value": "10uF"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "Output capacitor \u2014 ceramic, check ESR requirements in datasheet",
+        "package": "0805",
+        "quantity": 1,
+        "ref_prefix": "C",
+        "value": "10uF"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "Bypass caps on input and output",
+        "package": "0402",
+        "quantity": 2,
+        "ref_prefix": "C",
+        "value": "100nF"
+      }
+    ],
+    "connections": [
+      {
+        "from": "U.VIN",
+        "notes": "Input voltage (check max Vin for chosen LDO)",
+        "to_net": "VIN"
+      },
+      {
+        "from": "U.VOUT",
+        "notes": "3.3V regulated output",
+        "to_net": "VCC_3V3"
+      },
+      {
+        "from": "U.GND",
+        "notes": "Ground \u2014 ensure low-impedance path",
+        "to_net": "GND"
+      }
+    ],
+    "description": "Low-dropout 3.3V regulator with input/output capacitors. Generic topology, adapt MPN to your needs.",
+    "design_notes": "Place input and output caps within 5mm of regulator pins. AMS1117 needs >10uF output for stability. For low-noise applications, consider ADP151 or TPS7A20.",
+    "id": "ldo_3v3",
+    "name": "3.3V LDO Regulator",
+    "references": [
+      "AMS1117 datasheet, Section 8.2"
+    ],
+    "tags": [
+      "ldo",
+      "3v3",
+      "regulator",
+      "power"
+    ]
+  },
+  "led_indicator": {
+    "category": "misc/led",
+    "components": [
+      {
+        "lib_id": "Device:LED",
+        "notes": "Standard indicator LED",
+        "package": "0603",
+        "quantity": 1,
+        "ref_prefix": "D",
+        "value": "LED_Green"
+      },
+      {
+        "lib_id": "Device:R",
+        "notes": "Current limiter: R = (Vcc - Vf) / If. For 3.3V, green Vf\u22482.1V, If=1.2mA \u2192 1k",
+        "package": "0402",
+        "quantity": 1,
+        "ref_prefix": "R",
+        "value": "1k"
+      }
+    ],
+    "connections": [
+      {
+        "from": "GPIO",
+        "notes": "GPIO output drives LED through resistor",
+        "to": "R1.1"
+      },
+      {
+        "from": "R1.2",
+        "notes": "Resistor to LED anode",
+        "to": "D1.A"
+      },
+      {
+        "from": "D1.K",
+        "notes": "LED cathode to ground",
+        "to_net": "GND"
+      }
+    ],
+    "description": "Simple LED with current-limiting resistor, driven by a GPIO pin.",
+    "design_notes": "R = (VCC - Vf) / If. For 3.3V GPIO: green (Vf=2.1V) \u2192 1k gives 1.2mA. Red (Vf=1.8V) \u2192 680R gives 2.2mA. Bright LEDs may only need 0.5mA. Check your LED's datasheet for Vf and recommended If.",
+    "id": "led_indicator",
+    "name": "LED Indicator Circuit",
+    "references": [],
+    "tags": [
+      "led",
+      "indicator",
+      "gpio"
+    ]
+  },
+  "stm32_minimal": {
+    "category": "mcu/stm32",
+    "components": [
+      {
+        "lib_id": "MCU_ST_STM32F4:STM32F411CEUx",
+        "notes": "48-pin UFQFPN \u2014 substitute any STM32 in same package",
+        "ref_prefix": "U",
+        "value": "STM32F411CEU6"
+      },
+      {
+        "lib_id": "Device:Crystal",
+        "notes": "HSE crystal \u2014 check MCU datasheet for supported range",
+        "quantity": 1,
+        "ref_prefix": "Y",
+        "value": "8MHz"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "Crystal load caps \u2014 calculate from datasheet CL spec",
+        "package": "0402",
+        "quantity": 2,
+        "ref_prefix": "C",
+        "value": "20pF"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "Decoupling caps \u2014 one per VDD/VDDA pin",
+        "package": "0402",
+        "quantity": 5,
+        "ref_prefix": "C",
+        "value": "100nF"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "Bulk decoupling on VDD",
+        "package": "0402",
+        "quantity": 1,
+        "ref_prefix": "C",
+        "value": "4.7uF"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "VCAP pin \u2014 required for internal regulator",
+        "package": "0402",
+        "quantity": 1,
+        "ref_prefix": "C",
+        "value": "1uF"
+      },
+      {
+        "lib_id": "Device:R",
+        "notes": "NRST pull-up",
+        "package": "0402",
+        "quantity": 1,
+        "ref_prefix": "R",
+        "value": "10k"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "NRST filter cap to GND",
+        "package": "0402",
+        "quantity": 1,
+        "ref_prefix": "C",
+        "value": "100nF"
+      },
+      {
+        "lib_id": "Connector:Conn_ARM_SWD_10",
+        "notes": "10-pin ARM SWD debug header",
+        "ref_prefix": "J",
+        "value": "SWD"
+      }
+    ],
+    "connections": [
+      {
+        "from": "U.VDD",
+        "notes": "All VDD pins to 3.3V",
+        "to_net": "VCC_3V3"
+      },
+      {
+        "from": "U.VDDA",
+        "notes": "Analog supply \u2014 add ferrite bead for sensitive analog work",
+        "to_net": "VCC_3V3"
+      },
+      {
+        "from": "U.VSS",
+        "notes": "All VSS pins to ground",
+        "to_net": "GND"
+      },
+      {
+        "from": "U.NRST",
+        "notes": "Reset with 10k pull-up + 100nF cap",
+        "to_net": "NRST"
+      },
+      {
+        "from": "U.OSC_IN",
+        "notes": "Crystal input",
+        "to_net": "HSE_IN"
+      },
+      {
+        "from": "U.OSC_OUT",
+        "notes": "Crystal output",
+        "to_net": "HSE_OUT"
+      },
+      {
+        "from": "U.SWDIO",
+        "notes": "SWD data to debug header",
+        "to_net": "SWDIO"
+      },
+      {
+        "from": "U.SWCLK",
+        "notes": "SWD clock to debug header",
+        "to_net": "SWCLK"
+      }
+    ],
+    "description": "STM32 MCU with HSE crystal, decoupling caps, reset circuit, and SWD debug header.",
+    "design_notes": "Crystal load cap formula: CL = (C1*C2)/(C1+C2) + Cstray, where Cstray \u2248 3-5pF. Place all decoupling caps within 3mm of their VDD pin. VCAP capacitor value is critical \u2014 check your specific STM32 variant's datasheet.",
+    "id": "stm32_minimal",
+    "name": "STM32 Minimal System",
+    "references": [
+      "AN4488: Getting started with STM32F4 MCU hardware development"
+    ],
+    "tags": [
+      "stm32",
+      "mcu",
+      "minimal",
+      "crystal",
+      "swd"
+    ]
+  },
+  "usb_c_5v_sink": {
+    "category": "connectivity/usb",
+    "components": [
+      {
+        "lib_id": "Connector:USB_C_Receptacle_USB2.0",
+        "notes": "USB-C receptacle, 16-pin or 6-pin mid-mount",
+        "ref_prefix": "J",
+        "value": "USB_C"
+      },
+      {
+        "lib_id": "Device:R",
+        "notes": "CC1 and CC2 pull-down \u2014 required for 5V default current",
+        "package": "0402",
+        "quantity": 2,
+        "ref_prefix": "R",
+        "value": "5.1k"
+      },
+      {
+        "lib_id": "Device:D_TVS",
+        "notes": "ESD protection on D+/D-",
+        "quantity": 1,
+        "ref_prefix": "D",
+        "value": "PRTR5V0U2X"
+      },
+      {
+        "lib_id": "Device:C",
+        "notes": "VBUS decoupling",
+        "package": "0402",
+        "quantity": 1,
+        "ref_prefix": "C",
+        "value": "100nF"
+      }
+    ],
+    "connections": [
+      {
+        "from": "J.VBUS",
+        "notes": "5V power from USB host",
+        "to_net": "VUSB"
+      },
+      {
+        "from": "J.CC1",
+        "notes": "5.1k pull-down identifies as UFP sink",
+        "to_net": "GND",
+        "via": "R1"
+      },
+      {
+        "from": "J.CC2",
+        "notes": "5.1k pull-down",
+        "to_net": "GND",
+        "via": "R2"
+      },
+      {
+        "from": "J.D+",
+        "notes": "USB data positive",
+        "to_net": "USB_DP"
+      },
+      {
+        "from": "J.D-",
+        "notes": "USB data negative",
+        "to_net": "USB_DN"
+      },
+      {
+        "from": "J.GND",
+        "notes": "Ground",
+        "to_net": "GND"
+      }
+    ],
+    "description": "USB Type-C receptacle with CC resistors for 5V default power and ESD protection on D+/D-.",
+    "design_notes": "CC resistor value is critical: 5.1k \u00b11% for default 5V/900mA. For USB 2.0 only, connect D+/D- directly to MCU. For USB 3.x, route TX/RX as controlled impedance pairs.",
+    "id": "usb_c_5v_sink",
+    "name": "USB-C Power Sink (5V default)",
+    "references": [
+      "USB Type-C Spec Rev 2.0, Table 4-25"
+    ],
+    "tags": [
+      "usb-c",
+      "power",
+      "5v",
+      "sink"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"hookSpecificOutput":{"additionalContext":"This tool has different board-state requirements for planning and applying. Dry-run or planning is non-mutating; before apply, follow the tool description and returned plan exactly. Do not reuse a stale plan revision or bypass the server-side board-state guard.","hookEventName":"PreToolUse"}}

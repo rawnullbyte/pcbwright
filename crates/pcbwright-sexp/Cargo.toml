@@ -1,0 +1,9 @@
+[package]
+name = "pcbwright-sexp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "KiCad S-expression engine: parser, writer, schematic and board models"
+
+[dependencies]
+anyhow.workspace = true

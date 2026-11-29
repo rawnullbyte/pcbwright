@@ -1,0 +1,1 @@
+{"hookSpecificOutput":{"additionalContext":"This operation requires the requested board to be closed in KiCad because it edits the saved file directly. Ask the user to close that board before applying the change; do not bypass the server-side open-board refusal.","hookEventName":"PreToolUse"}}
