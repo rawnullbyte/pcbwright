@@ -9,10 +9,6 @@ description = "PCBwright MCP server for KiCad 10"
 name = "pcbwright"
 path = "src/main.rs"
 
-[[bin]]
-name = "schematic-viewer"
-path = "src/bin/schematic-viewer.rs"
-
 [dependencies]
 anyhow.workspace = true
 serde.workspace = true

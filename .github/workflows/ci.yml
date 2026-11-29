@@ -138,10 +138,8 @@ jobs:
           mkdir -p "dist/$name/bin"
           if [ "${{ runner.os }}" = "Windows" ]; then
             cp "target/${{ matrix.target }}/release/pcbwright.exe" "dist/$name/bin/"
-            cp "target/${{ matrix.target }}/release/schematic-viewer.exe" "dist/$name/bin/"
           else
             cp "target/${{ matrix.target }}/release/pcbwright" "dist/$name/bin/"
-            cp "target/${{ matrix.target }}/release/schematic-viewer" "dist/$name/bin/"
           fi
           cp README.md LICENSE* "dist/$name/" 2>/dev/null || cp README.md "dist/$name/"
           cd dist

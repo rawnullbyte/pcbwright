@@ -188,27 +188,17 @@ fn open_viewer(args: &Value) -> Result<Value> {
         return Ok(suppressed("open_schematic_viewer", &schematic));
     }
 
-    // The viewer ships alongside the server in the plugin package.
+    // The preview server is this same binary, under the `viewer` subcommand.
+    // It opens the browser itself, which is why this tool is gated above.
     let exe = std::env::current_exe()?;
-    let candidates = [
-        exe.with_file_name("schematic-viewer"),
-        exe.with_file_name("schematic-viewer.exe"),
-    ];
-    for bin in candidates {
-        if bin.is_file() {
-            spawn_detached(&bin, &[&schematic])?;
-            return Ok(json!({
-                "status": "launched",
-                "binary": bin.display().to_string(),
-                "schematic": schematic,
-            }));
-        }
-    }
+    spawn_detached(&exe, &["viewer", &schematic])?;
 
     Ok(json!({
-        "status": "not_launched",
+        "status": "launched",
+        "binary": exe.display().to_string(),
+        "command": format!("{} viewer {schematic}", exe.display()),
         "schematic": schematic,
-        "reason": "schematic-viewer was not found next to the server binary; install the KiCad plugin package to get it",
+        "note": "serves a live preview; pass confirm:true without PCBWRIGHT_NO_GUI to also open the browser",
     }))
 }
 
@@ -240,7 +230,7 @@ fn render_png(args: &Value, ctx: &Ctx) -> Result<Value> {
     let output = get_str(args, "output").unwrap_or_else(|| schematic.replace(".kicad_sch", ".png"));
 
     // kicad-cli renders SVG; a PNG needs a rasteriser, which the plugin package
-    // ships as `schematic-viewer`. Fall back to SVG and say so.
+    // renders SVG; a PNG needs a rasteriser. Say which happened.
     let cli = crate::cli::Cli::new(ctx.config.kicad_cli.as_deref())?;
     let svg_dir = Path::new(&output)
         .parent()
@@ -258,7 +248,7 @@ fn render_png(args: &Value, ctx: &Ctx) -> Result<Value> {
         "output": output,
         "svg_directory": svg_out,
         "width_px": get_f64(args, "width_px"),
-        "note": "kicad-cli produces SVG; convert to PNG with schematic-viewer or any rasteriser",
+        "note": "kicad-cli produces SVG; convert to PNG with any rasteriser",
     }))
 }
 

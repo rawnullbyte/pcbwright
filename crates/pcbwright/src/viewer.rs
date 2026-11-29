@@ -1,14 +1,8 @@
-//! `schematic-viewer` — live schematic preview.
+//! Live schematic preview, served by `pcbwright viewer`.
 //!
-//! The release ships this as a Tauri app: it watches the sheet, renders it to
-//! SVG through `kicad-cli`, and shows it in a window that refreshes as the AI
-//! edits. This build keeps the same contract (same binary name, same
-//! `open_schematic_viewer` hand-off, same watch-and-rerender loop) but renders
-//! into the default browser instead of embedding a webview, so it needs no
-//! toolkit beyond what `kicad-cli` already requires.
-//!
-//! Usage:
-//!   schematic-viewer <file.kicad_sch> [--port N] [--no-open] [--once]
+//! Renders the sheet to SVG through `kicad-cli`, serves it on a local port, and
+//! re-renders whenever the file changes, so you watch the AI edit in a browser
+//! tab that keeps itself current.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
@@ -16,29 +10,27 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
-fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+/// Run the preview server. `args` are the arguments after `pcbwright viewer`.
+pub fn run(args: &[String]) -> anyhow::Result<()> {
     if args.is_empty() || args.iter().any(|a| a == "--help" || a == "-h") {
-        eprintln!(
-            "schematic-viewer <file.kicad_sch> [--port N] [--no-open] [--once]\n\
+        println!(
+            "pcbwright viewer <file.kicad_sch> [--port N] [--no-open] [--once]\n\
              \n\
              Renders the sheet to SVG with kicad-cli, serves it on a local port, and\n\
              re-renders whenever the file changes. Opens the browser unless --no-open."
         );
-        std::process::exit(if args.is_empty() { 1 } else { 0 });
+        return Ok(());
     }
 
     let schematic = PathBuf::from(&args[0]);
     if !schematic.is_file() {
-        eprintln!("schematic-viewer: {} does not exist", schematic.display());
-        std::process::exit(1);
+        anyhow::bail!("{} does not exist", schematic.display());
     }
     if schematic.extension().and_then(|e| e.to_str()) != Some("kicad_sch") {
-        eprintln!("schematic-viewer: expected a .kicad_sch file");
-        std::process::exit(1);
+        anyhow::bail!("expected a .kicad_sch file");
     }
 
-    let port = flag_value(&args, "--port")
+    let port = flag_value(args, "--port")
         .and_then(|v| v.parse::<u16>().ok())
         .unwrap_or(0);
     let open = !args.iter().any(|a| a == "--no-open");
@@ -58,28 +50,20 @@ fn main() {
     if once {
         let s = state.lock().unwrap();
         match &s.error {
-            Some(e) => {
-                eprintln!("render failed: {e}");
-                std::process::exit(1);
-            }
+            Some(e) => anyhow::bail!("render failed: {e}"),
             None => {
                 println!("rendered {} bytes of SVG", s.svg.len());
-                std::process::exit(0);
+                return Ok(());
             }
         }
     }
 
-    let listener = match TcpListener::bind(("127.0.0.1", port)) {
-        Ok(l) => l,
-        Err(e) => {
-            eprintln!("schematic-viewer: cannot bind: {e}");
-            std::process::exit(1);
-        }
-    };
+    let listener = TcpListener::bind(("127.0.0.1", port))
+        .map_err(|e| anyhow::anyhow!("cannot bind 127.0.0.1:{port}: {e}"))?;
     let addr = listener.local_addr().unwrap();
     let url = format!("http://{}/", addr);
-    println!("schematic-viewer: watching {}", schematic.display());
-    println!("schematic-viewer: {url}");
+    println!("pcbwright viewer: watching {}", schematic.display());
+    println!("pcbwright viewer: {url}");
 
     // Watch the sheet in the background and re-render on change.
     {
@@ -101,12 +85,14 @@ fn main() {
         open_browser(&url);
     }
 
+    // Serve until the process is stopped.
     for stream in listener.incoming().flatten() {
         let state = Arc::clone(&state);
         std::thread::spawn(move || {
             let _ = handle(stream, &state);
         });
     }
+    Ok(())
 }
 
 fn flag_value(args: &[String], flag: &str) -> Option<String> {
@@ -364,5 +350,5 @@ fn open_browser(url: &str) {
             return;
         }
     }
-    eprintln!("schematic-viewer: open {url} in your browser");
+    eprintln!("pcbwright viewer: open {url} in your browser");
 }

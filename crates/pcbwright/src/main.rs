@@ -7,6 +7,7 @@
 mod assets_gen;
 mod install;
 mod transport;
+mod viewer;
 
 use anyhow::{bail, Context, Result};
 use std::io::IsTerminal;
@@ -21,6 +22,7 @@ PCBwright — MCP server for KiCad EDA with embedded guidance.
 USAGE:
   pcbwright                  Start MCP server (stdio) or install (TTY)
   pcbwright serve            Start the MCP server
+  pcbwright viewer <sheet>   Live schematic preview in a browser
   pcbwright [--client <client>] [--config <path>]
   pcbwright init [--client <client>]
   pcbwright uninstall [--client <client>]
@@ -72,6 +74,22 @@ fn run() -> Result<()> {
         "skill" => cmd_skill(&args),
         "hook" => cmd_hook(&args),
         "transaction" => cmd_transaction(&args),
+        "viewer" => {
+            let rest = positional_after(&args, "viewer");
+            let mut viewer_args: Vec<String> = rest;
+            // Pass through the flags the viewer understands.
+            for flag in ["--port", "--no-open", "--once"] {
+                if let Some(v) = parse_flag(&args, flag) {
+                    viewer_args.push(flag.to_string());
+                    if flag == "--port" {
+                        viewer_args.push(v);
+                    }
+                } else if args.iter().any(|a| a == flag) {
+                    viewer_args.push(flag.to_string());
+                }
+            }
+            viewer::run(&viewer_args)
+        }
         "serve" | "" => cmd_serve(config_path),
         other => {
             bail!("unknown command '{other}'. Run 'pcbwright --help' for usage.")

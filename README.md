@@ -21,12 +21,12 @@ cargo build --release
 ./target/release/pcbwright --help
 ```
 
-Two binaries are produced:
+One binary. It serves MCP and hosts the live preview:
 
-| Binary | Purpose |
-|---|---|
-| `pcbwright` | the MCP server |
-| `schematic-viewer` | live schematic preview (watches the sheet, re-renders on change) |
+```bash
+pcbwright serve            # MCP server (stdio or HTTP)
+pcbwright viewer sheet.kicad_sch   # live preview in a browser
+```
 
 Requires Rust 1.75+ and KiCad 10 for the export and DRC/ERC tools. Schematic and
 board *editing* works without KiCad running.
@@ -115,12 +115,13 @@ useful immediately without pretending the full feed is loaded.
 ## Live preview
 
 ```bash
-./target/release/schematic-viewer board.kicad_sch
+./target/release/pcbwright viewer board.kicad_sch
 ```
 
 Renders the sheet to SVG through `kicad-cli`, serves it on a local port, and
 re-renders within about 400 ms of the file changing. Opens your browser. Use
-`--once` to render and exit, or `--no-open` to serve only.
+`--once` to render and exit, or `--no-open` to serve only. The
+`open_schematic_viewer` tool starts the same thing.
 
 ## Configuration
 
