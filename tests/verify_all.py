@@ -81,8 +81,9 @@ KICAD_TOOLS = {
     "export_manufacturing_package",
 }
 
-# The board format written here is KiCad 9/10; older CLIs cannot read it.
-MIN_KICAD_MAJOR = 9
+# The board format written here is the KiCad 10 one. KiCad 8 and 9 both refuse
+# to load it ("Failed to load board"), so 10 is the real floor.
+MIN_KICAD_MAJOR = 10
 
 
 def kicad_cli_status():

@@ -52,8 +52,9 @@ jobs:
         if: runner.os == 'Linux'
         run: python3 tests/verify_all.py
 
-  # Full verification needs KiCad's CLI, so it runs on a machine that has one.
-  # Without it the export and DRC tools cannot be exercised.
+  # Full verification needs KiCad 10's CLI: KiCad 8 and 9 cannot read the board
+  # format these tools write. On an older CLI the affected tools are reported as
+  # skipped rather than failed, so this job still tells you the truth.
   verify-with-kicad:
     name: Verify with kicad-cli
     runs-on: ubuntu-latest
