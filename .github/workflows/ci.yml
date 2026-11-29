@@ -74,7 +74,7 @@ jobs:
           # unavailable, and record which version we ended up with.
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends software-properties-common
-          for ppa in kicad/kicad-9.0-releases kicad/kicad-8.0-releases; do
+          for ppa in kicad/kicad-10.0-releases kicad/kicad-9.0-releases kicad/kicad-8.0-releases; do
             if sudo add-apt-repository -y "ppa:$ppa" 2>/dev/null; then
               sudo apt-get update || true
               if sudo apt-get install -y --no-install-recommends kicad 2>/dev/null; then
@@ -83,7 +83,8 @@ jobs:
             fi
           done
           sudo apt-get install -y --no-install-recommends kicad || true
-          kicad-cli --version || echo "kicad-cli unavailable"
+          echo "installed: $(kicad-cli --version 2>/dev/null || echo 'kicad-cli unavailable')"
+          echo "note: tools needing kicad-cli are skipped when the version is below 9.x"
 
       - name: Build
         run: cargo build --release --locked

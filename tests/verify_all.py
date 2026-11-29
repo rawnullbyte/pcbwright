@@ -69,6 +69,44 @@ class MCP:
         self.p.terminate()
 
 
+
+KICAD_TOOLS = {
+    "export_gerber", "export_position_file", "export_pdf", "export_svg",
+    "export_3d", "export_dxf", "export_gencad", "export_ipc2581",
+    "export_odb", "export_netlist", "export_specctra_dsn", "export_bom",
+    "get_drc_violations", "refill_zones", "export_schematic_svg",
+    "export_schematic_pdf", "generate_netlist", "run_drc", "run_erc",
+    "get_schematic_view", "render_schematic_png", "set_visual_baseline",
+    "compare_visual_baseline", "get_board_2d_view",
+    "export_manufacturing_package",
+}
+
+# The board format written here is KiCad 9/10; older CLIs cannot read it.
+MIN_KICAD_MAJOR = 9
+
+
+def kicad_cli_status():
+    """(available, version_string, major) for the kicad-cli this project uses.
+
+    Mirrors the binary's own resolution order: KICAD_CLI first, then PATH.
+    """
+    exe = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli")
+    if not exe or not os.path.isfile(exe):
+        return False, None, None
+    try:
+        out = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False, None, None
+    text = (out.stdout or out.stderr).strip().splitlines()
+    version = text[0].strip() if text else ""
+    major = None
+    for token in version.replace("-", ".").split("."):
+        if token.isdigit():
+            major = int(token)
+            break
+    return True, version, major
+
+
 def build_template(root):
     """One populated project, used as the template every test copies."""
     m = MCP(BIN)
@@ -549,17 +587,34 @@ def main():
     catalog = json.load(open(CATALOG))
     names = sorted(catalog["tools"])
 
-    has_cli = shutil.which("kicad-cli") is not None
+    have_cli, cli_version, cli_major = kicad_cli_status()
+    cli_usable = have_cli and cli_major is not None and cli_major >= MIN_KICAD_MAJOR
+    if have_cli and not cli_usable:
+        print(
+            f"kicad-cli {cli_version} is older than {MIN_KICAD_MAJOR}.x; "
+            f"tools that need it will be reported as skipped"
+        )
+    elif not have_cli:
+        print("kicad-cli not found; tools that need it will be reported as skipped")
 
     passed, failed, skipped = [], [], []
     for i, name in enumerate(names, 1):
+        if name in KICAD_TOOLS and not cli_usable:
+            skipped.append((name, "needs kicad-cli >= %d.x" % MIN_KICAD_MAJOR))
+            print(
+                f"\r  {i}/{len(names)}  pass={len(passed)} fail={len(failed)} skip={len(skipped)}",
+                end="",
+                flush=True,
+            )
+            continue
+
         schema = catalog["tools"][name].get("inputSchema", {})
         ok, reason, args = run_tool(name, schema, fx, tmp, template)
         if ok:
             passed.append(name)
-        elif not has_cli and "kicad-cli" in reason:
+        elif not cli_usable and "kicad-cli" in reason:
             # The tool is implemented; it just cannot run without KiCad here.
-            skipped.append((name, "kicad-cli not installed"))
+            skipped.append((name, "needs kicad-cli"))
         else:
             failed.append((name, reason, args))
         print(
@@ -576,7 +631,9 @@ def main():
     print(f"{'=' * 72}")
 
     if skipped:
-        print(f"\nSkipped (no kicad-cli on this machine): {len(skipped)} tools")
+        print(f"\nSkipped ({len(skipped)} tools need a usable kicad-cli):")
+        for name, why in skipped:
+            print(f"  {name}: {why}")
 
     if failed:
         print("\nFailures:\n")
