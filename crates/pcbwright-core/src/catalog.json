@@ -13,7 +13,7 @@
       "description": "Observe and semantically navigate exact KiCad editor, document, sheet, selection, and cross-probe context",
       "loaded": false,
       "name": "editor_navigation",
-      "tool_count": 5
+      "tool_count": 3
     },
     {
       "category": "schematic",
@@ -111,14 +111,14 @@
       "description": "JLCPCB parts database, local Freerouting MCP routing, datasheet URLs",
       "loaded": false,
       "name": "integration",
-      "tool_count": 9
+      "tool_count": 8
     },
     {
       "category": "verification",
       "description": "DRC, design rules, layer constraints, clearance checks, KiCAD UI control (ERC is in sch_export)",
       "loaded": false,
       "name": "verification",
-      "tool_count": 10
+      "tool_count": 9
     },
     {
       "category": "config",
@@ -161,9 +161,7 @@
     ],
     "editor_navigation": [
       "get_editor_state",
-      "get_editor_selection",
       "resolve_navigation_target",
-      "mutate_editor_selection",
       "resolve_cross_probe_target"
     ],
     "sch_components": [
@@ -377,8 +375,7 @@
       "get_jlcpcb_database_stats",
       "enrich_datasheets",
       "get_datasheet_url",
-      "check_freerouting",
-      "route_specctra_dsn"
+      "check_freerouting"
     ],
     "verification": [
       "run_drc",
@@ -387,7 +384,6 @@
       "set_predefined_sizes",
       "get_predefined_sizes",
       "check_kicad_ui",
-      "launch_kicad_ui",
       "copy_routing_pattern",
       "set_layer_constraints",
       "check_clearance"
@@ -2269,51 +2265,6 @@
         "type": "object"
       },
       "name": "trace_from_point"
-    },
-    "get_editor_selection": {
-      "description": "Read the current selection from one exact KiCad editor, project, document, and schematic sheet instance. Returns stable KIID/UUID identities and refuses stale, ambiguous, cross-project, cross-document, or unsupported selected state instead of retargeting.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "document_path": {
-            "description": "Exact PCB path; required only for editor=pcb",
-            "type": "string"
-          },
-          "editor": {
-            "enum": [
-              "schematic",
-              "pcb"
-            ],
-            "type": "string"
-          },
-          "project_name": {
-            "description": "Exact project name returned by get_editor_state",
-            "type": "string"
-          },
-          "project_path": {
-            "description": "Exact project path returned by get_editor_state",
-            "type": "string"
-          },
-          "sheet_instance_path": {
-            "description": "Canonical root-to-leaf sheet KIIIDs; required only for editor=schematic",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "sheet_path_human_readable": {
-            "description": "Optional display path returned by get_editor_state; not used as identity",
-            "type": "string"
-          }
-        },
-        "required": [
-          "editor",
-          "project_name",
-          "project_path"
-        ],
-        "type": "object"
-      },
-      "name": "get_editor_selection"
     },
     "add_copper_pour": {
       "description": "Alias of pcb_board's add_zone, kept for compatibility: identical arguments, defaults and behaviour. Adds a copper fill zone polygon on a layer/net, trying KiCAD IPC first and falling back to an S-expression file insert (with a warning) only when no live KiCAD answers.",
@@ -4420,31 +4371,6 @@
       },
       "name": "add_layer"
     },
-    "launch_kicad_ui": {
-      "description": "Launch the KiCAD GUI application and optionally open a project file.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "project": {
-            "description": "Path to .kicad_pro file to open (optional)",
-            "type": "string"
-          },
-          "timeout_seconds": {
-            "default": 30,
-            "description": "Maximum wait time in seconds",
-            "type": "integer"
-          },
-          "wait_ready": {
-            "default": true,
-            "description": "Wait until KiCAD IPC is responsive before returning",
-            "type": "boolean"
-          }
-        },
-        "required": [],
-        "type": "object"
-      },
-      "name": "launch_kicad_ui"
-    },
     "register_symbol_library": {
       "description": "Register a .kicad_sym library file in the KiCAD global or project symbol table.              Reports `state`: `inserted` (new entry), `unchanged` (already there, or there with another              location and `replace_existing` false) or `updated` (URI replaced), with the entry's `uri`              after the call and the `requested_uri` this call would have written.",
       "inputSchema": {
@@ -6003,51 +5929,6 @@
         "type": "object"
       },
       "name": "export_gerber"
-    },
-    "route_specctra_dsn": {
-      "description": "Route an existing Specctra DSN through the local Freerouting JAR's native headless MCP server and create a new SES file. Uses the documented session/job state machine, never sends board data to a cloud service, and never replaces an existing output.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "dsn_path": {
-            "description": "Existing Specctra .dsn input",
-            "type": "string"
-          },
-          "jar_path": {
-            "description": "Path to a Freerouting JAR (optional). When omitted, PCBwright searches, in order: the directories named by KICAD10_3RD_PARTY, KICAD9_3RD_PARTY and KICAD8_3RD_PARTY; the KiCad 10.0, 9.0 and 8.0 plugin folders $HOME/Documents/KiCad/<version>/3rdparty/plugins, $HOME/.local/share/kicad/<version>/3rdparty/plugins and $USERPROFILE/Documents/KiCad/<version>/3rdparty/plugins (Windows only); freerouting.jar in the server's working directory; /usr/local/lib/freerouting and /opt/freerouting; every directory on PATH. Relative paths are taken from the server's working directory. There is no configuration setting for it.",
-            "type": "string"
-          },
-          "job_timeout_seconds": {
-            "maximum": 86400,
-            "minimum": 1,
-            "type": "integer"
-          },
-          "max_passes": {
-            "maximum": 100,
-            "minimum": 1,
-            "type": "integer"
-          },
-          "optimizer_enabled": {
-            "type": "boolean"
-          },
-          "overall_timeout_seconds": {
-            "default": 900,
-            "maximum": 86400,
-            "minimum": 10,
-            "type": "integer"
-          },
-          "ses_output_path": {
-            "description": "New .ses output path; existing files are never replaced",
-            "type": "string"
-          }
-        },
-        "required": [
-          "dsn_path",
-          "ses_output_path"
-        ],
-        "type": "object"
-      },
-      "name": "route_specctra_dsn"
     },
     "create_project": {
       "description": "Create a new KiCAD project at the given path. Creates the directory, a blank .kicad_pro file, an empty .kicad_sch schematic, and a blank .kicad_pcb board file. Refuses to replace any existing project file.",
@@ -8952,65 +8833,6 @@
         "type": "object"
       },
       "name": "save_user_config"
-    },
-    "mutate_editor_selection": {
-      "description": "Clear, add to, or remove from one exact KiCad editor selection. Every non-clear KIID is first resolved in the explicit saved project/document/sheet, and success is derived only from a fresh exact GetSelection readback.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "document_path": {
-            "description": "Exact saved .kicad_sch or .kicad_pcb document",
-            "type": "string"
-          },
-          "editor": {
-            "enum": [
-              "schematic",
-              "pcb"
-            ],
-            "type": "string"
-          },
-          "object_kiids": {
-            "description": "Empty for clear; one or more stable KIIIDs for add/remove",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "operation": {
-            "enum": [
-              "clear",
-              "add",
-              "remove"
-            ],
-            "type": "string"
-          },
-          "project_name": {
-            "type": "string"
-          },
-          "project_path": {
-            "type": "string"
-          },
-          "sheet_instance_path": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "sheet_path_human_readable": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "operation",
-          "editor",
-          "project_name",
-          "project_path",
-          "document_path",
-          "object_kiids"
-        ],
-        "type": "object"
-      },
-      "name": "mutate_editor_selection"
     },
     "connect_pins_to_bus": {
       "description": "Fan a set of pins out onto a bus: for each pin, a wire stub from the pin to the bus entry, the bus entry itself, and a net label naming the member. This is the whole connection \u2014 a stub without a label joins nothing, since bus membership is by name. Give the bus's fixed coordinate ('bus_y' for a horizontal bus, 'bus_x' for a vertical one); the bus segment itself is drawn separately with add_bus.",

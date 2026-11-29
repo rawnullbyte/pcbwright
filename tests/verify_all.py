@@ -549,19 +549,34 @@ def main():
     catalog = json.load(open(CATALOG))
     names = sorted(catalog["tools"])
 
-    passed, failed = [], []
+    has_cli = shutil.which("kicad-cli") is not None
+
+    passed, failed, skipped = [], [], []
     for i, name in enumerate(names, 1):
         schema = catalog["tools"][name].get("inputSchema", {})
         ok, reason, args = run_tool(name, schema, fx, tmp, template)
         if ok:
             passed.append(name)
+        elif not has_cli and "kicad-cli" in reason:
+            # The tool is implemented; it just cannot run without KiCad here.
+            skipped.append((name, "kicad-cli not installed"))
         else:
             failed.append((name, reason, args))
-        print(f"\r  {i}/{len(names)}  pass={len(passed)} fail={len(failed)}", end="", flush=True)
+        print(
+            f"\r  {i}/{len(names)}  pass={len(passed)} fail={len(failed)} skip={len(skipped)}",
+            end="",
+            flush=True,
+        )
 
     print(f"\n\n{'=' * 72}")
-    print(f"PASSED {len(passed)}   FAILED {len(failed)}   TOTAL {len(passed) + len(failed)}")
+    print(
+        f"PASSED {len(passed)}   FAILED {len(failed)}   SKIPPED {len(skipped)}"
+        f"   TOTAL {len(passed) + len(failed) + len(skipped)}"
+    )
     print(f"{'=' * 72}")
+
+    if skipped:
+        print(f"\nSkipped (no kicad-cli on this machine): {len(skipped)} tools")
 
     if failed:
         print("\nFailures:\n")

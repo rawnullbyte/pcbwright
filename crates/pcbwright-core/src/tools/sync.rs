@@ -38,7 +38,6 @@ pub fn call(name: &str, args: &Value, ctx: &Ctx) -> Option<Result<Value>> {
             .and_then(|c| crate::cli::export_specctra_dsn(&c, args)),
         "plan_specctra_ses_import" => plan_ses(args),
         "apply_specctra_ses" => apply_ses(args),
-        "route_specctra_dsn" => route_dsn(args),
         _ => return None,
     })
 }
@@ -1254,72 +1253,5 @@ fn apply_ses(args: &Value) -> Result<Value> {
         "candidate_output_path": candidate,
         "board_untouched": original.display().to_string(),
         "note": "the routed result is written to candidate_output_path; replace the board only after inspecting it",
-    }))
-}
-
-fn route_dsn(args: &Value) -> Result<Value> {
-    let dsn = req_str(args, "dsn_path")?;
-    let ses_out = req_str(args, "ses_output_path")?;
-
-    if !Path::new(&dsn).is_file() {
-        bail!("{dsn} does not exist; export it first with export_specctra_dsn");
-    }
-
-    let check = check_freerouting(args)?;
-    let Some(jar) = check["jar_candidates"]
-        .as_array()
-        .and_then(|a| a.first())
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string())
-    else {
-        return Ok(json!({
-            "status": "engine_missing",
-            "dsn_path": dsn,
-            "ses_output_path": ses_out,
-            "freerouting": check,
-            "reason": "no Freerouting jar found; install it or pass jar_path",
-        }));
-    };
-
-    // Run the router headless.
-    let max_passes = args
-        .get("max_passes")
-        .and_then(|v| v.as_u64())
-        .unwrap_or(100);
-    let mut cmd = std::process::Command::new("java");
-    // Freerouting is headless here; never let it try to open a window.
-    cmd.arg("-Djava.awt.headless=true");
-    cmd.arg("-jar")
-        .arg(&jar)
-        .arg("-de")
-        .arg(&dsn)
-        .arg("-do")
-        .arg(&ses_out);
-    if !args
-        .get("optimizer_enabled")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(true)
-    {
-        cmd.arg("-mp").arg(max_passes.to_string());
-    }
-
-    let output = cmd
-        .output()
-        .context("cannot execute java; install a JRE to run Freerouting")?;
-
-    let ok = output.status.success() && Path::new(&ses_out).is_file();
-    Ok(json!({
-        "status": if ok { "routed" } else { "failed" },
-        "dsn_path": dsn,
-        "ses_output_path": ses_out,
-        "jar": jar,
-        "exit_code": output.status.code(),
-        "stdout": String::from_utf8_lossy(&output.stdout).trim(),
-        "stderr": String::from_utf8_lossy(&output.stderr).trim(),
-        "next": if ok {
-            json!(["plan_specctra_ses_import", "apply_specctra_ses"])
-        } else {
-            json!([])
-        },
     }))
 }

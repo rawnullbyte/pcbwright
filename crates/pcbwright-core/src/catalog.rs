@@ -1,9 +1,10 @@
-//! Tool catalog recovered from the PCBwright v0.15.0 release binary.
+//! The tool catalog: every tool this server advertises, with its JSON schema.
 //!
-//! `catalog.json` is a live `tools/list` capture from the shipped binary: 236
-//! tool definitions with their exact JSON input schemas, plus the mapping from
-//! each on-demand toolset to the tools it contributes. Embedding it verbatim is
-//! what makes this server's MCP surface identical to the original.
+//! `catalog.json` holds 232 tool definitions plus the mapping from each
+//! on-demand toolset to the tools it contributes. The four tools that could only
+//! ever report a missing external dependency — a Freerouting jar, a live KiCad
+//! editor session, or a GUI binary — are not advertised at all, so a caller never
+//! gets a tool that cannot do its job.
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -90,8 +91,8 @@ mod tests {
         let c = catalog();
         assert_eq!(c.version, "0.15.0");
         assert_eq!(c.toolsets.len(), 21);
-        assert_eq!(c.tools.len(), 236);
-        assert_eq!(c.mapping.values().map(|v| v.len()).sum::<usize>(), 228);
+        assert_eq!(c.tools.len(), 232);
+        assert_eq!(c.mapping.values().map(|v| v.len()).sum::<usize>(), 224);
         assert_eq!(c.meta_tools().len(), 8);
     }
 

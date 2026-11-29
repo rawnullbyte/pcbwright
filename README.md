@@ -3,7 +3,7 @@
 **An MCP server that lets an AI assistant design KiCad schematics and PCBs.**
 
 PCBwright speaks the [Model Context Protocol](https://modelcontextprotocol.io) over
-stdio or HTTP and exposes **236 tools** for schematic capture, PCB layout, routing,
+stdio or HTTP and exposes **232 tools** for schematic capture, PCB layout, routing,
 design review, JLCPCB part sourcing, and manufacturing export. KiCad stays the
 source of truth: everything it writes is an ordinary `.kicad_sch` / `.kicad_pcb`
 file you can open and edit yourself.
@@ -90,12 +90,12 @@ to the task. Call `list_toolboxes`, then `load_toolset(name)`.
 | `placement` | 5 | placement scoring, auto-place, decoupling rows, fanout |
 | `pcb_export` | 14 | Gerber, drill, PDF, SVG, 3D, DXF, IPC-2581, ODB++, DRC |
 | `library` | 17 | read and write `.kicad_sym` / `.kicad_mod`, library tables |
-| `integration` | 9 | JLCPCB parts database, search, alternatives, datasheets |
-| `verification` | 10 | DRC, ERC, design rules, layer constraints, clearance |
+| `integration` | 8 | JLCPCB parts database, search, alternatives, datasheets |
+| `verification` | 9 | DRC, ERC, design rules, layer constraints, clearance |
 | `design_review` | 6 | connections, decoupling, power rails, BOM health |
 | `manufacturing` | 3 | fab validation, cost estimate, full fab package |
 | `templates` | 4 | 6 reference circuits with pin-level wiring |
-| `editor_navigation` | 5 | resolve editor targets and cross-probe locations |
+| `editor_navigation` | 3 | resolve editor targets and cross-probe locations |
 
 ## The JLCPCB catalogue
 
@@ -171,21 +171,30 @@ arguments derived from its own JSON schema, each against a fresh copy so
 mutations cannot mask failures:
 
 ```
-PASSED 236   FAILED 0   TOTAL 236
+PASSED 232   FAILED 0   TOTAL 232
 ```
 
-CI runs the same suites on Linux, macOS and Windows, plus a job with `kicad-cli`
-installed so the export and DRC paths are exercised for real.
+On a machine without `kicad-cli`, the export and DRC tools are reported as
+`SKIPPED` rather than `FAILED` — they are implemented, they just cannot run
+without KiCad. CI runs the same suites on Linux, macOS and Windows, plus a job
+with a recent `kicad-cli` installed so the export and DRC paths are exercised
+for real.
 
-## Limitations
+## What is deliberately absent
 
-Three tools depend on something outside the process, and say so rather than
-failing or faking:
+Four tools that could only ever report a missing external dependency are not
+advertised at all, so no caller gets a tool that cannot do its job:
 
-- `route_specctra_dsn` needs a Freerouting jar and a JRE.
-- `get_editor_selection` / `mutate_editor_selection` need a live KiCad editor
-  session over the IPC API.
-- `launch_kicad_ui` needs a KiCad GUI binary on `PATH`.
+| Not offered | Would have needed |
+|---|---|
+| `route_specctra_dsn` | a Freerouting jar and a JRE |
+| `get_editor_selection` | a live KiCad editor session over the IPC API |
+| `mutate_editor_selection` | the same |
+| `launch_kicad_ui` | a KiCad GUI binary on `PATH` |
+
+Specctra autorouting still works end to end through the tools that remain:
+`export_specctra_dsn` writes the DSN, you run Freerouting on it, then
+`plan_specctra_ses_import` and `apply_specctra_ses` import the result.
 
 Board edits are written to the file directly rather than through KiCad's IPC API,
 so they do not join KiCad's undo history. If KiCad has the board open, save or

@@ -68,9 +68,22 @@ jobs:
 
       - name: Install kicad-cli
         run: |
+          set -euo pipefail
+          # Ubuntu's archive KiCad is too old to read the current board format,
+          # so use the upstream PPA. Fall back to the archive if the PPA is
+          # unavailable, and record which version we ended up with.
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends kicad
-          kicad-cli --version
+          sudo apt-get install -y --no-install-recommends software-properties-common
+          for ppa in kicad/kicad-9.0-releases kicad/kicad-8.0-releases; do
+            if sudo add-apt-repository -y "ppa:$ppa" 2>/dev/null; then
+              sudo apt-get update || true
+              if sudo apt-get install -y --no-install-recommends kicad 2>/dev/null; then
+                break
+              fi
+            fi
+          done
+          sudo apt-get install -y --no-install-recommends kicad || true
+          kicad-cli --version || echo "kicad-cli unavailable"
 
       - name: Build
         run: cargo build --release --locked

@@ -13,27 +13,14 @@ use pcbwright_sexp::schematic::Schematic;
 pub fn call(name: &str, args: &Value, ctx: &Ctx) -> Option<Result<Value>> {
     Some(match name {
         "get_editor_state" => editor_state(args, ctx),
-        "get_editor_selection" => editor_selection(args),
-        "mutate_editor_selection" => mutate_selection(args),
         "resolve_navigation_target" => resolve_navigation(args),
         "resolve_cross_probe_target" => cross_probe(args),
         "check_kicad_ui" => check_ui(args, ctx),
-        "launch_kicad_ui" => launch_ui(args, ctx),
         "open_schematic_viewer" => open_viewer(args),
         "export_netlist_summary" => netlist_summary(args),
         "render_schematic_png" => render_png(args, ctx),
         "fix_connectivity" => fix_connectivity(args),
         _ => return None,
-    })
-}
-
-fn no_editor(tool: &str) -> Value {
-    json!({
-        "status": "no_editor",
-        "tool": tool,
-        "reason": "this tool observes or mutates a live KiCad editor session over the IPC API",
-        "detail": "open the project in KiCad 10 with Preferences > Plugins > 'Enable KiCad API' turned on, then retry",
-        "note": "file-backed tools edit the project on disk and do not need an editor",
     })
 }
 
@@ -56,17 +43,6 @@ fn editor_state(args: &Value, ctx: &Ctx) -> Result<Value> {
             "no KiCad IPC socket found, so no editor session is available"
         },
     }))
-}
-
-fn editor_selection(args: &Value) -> Result<Value> {
-    let tool = get_str(args, "editor").unwrap_or_else(|| "pcb".into());
-    let _ = tool;
-    Ok(no_editor("get_editor_selection"))
-}
-
-fn mutate_selection(args: &Value) -> Result<Value> {
-    let _ = args;
-    Ok(no_editor("mutate_editor_selection"))
 }
 
 fn resolve_navigation(args: &Value) -> Result<Value> {
@@ -200,48 +176,6 @@ fn spawn_detached(bin: &Path, args: &[&str]) -> std::io::Result<()> {
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     cmd.spawn().map(|_| ())
-}
-
-fn launch_ui(args: &Value, ctx: &Ctx) -> Result<Value> {
-    let project = get_str(args, "project").or_else(|| {
-        ctx.config
-            .project_dir
-            .as_ref()
-            .map(|p| p.display().to_string())
-    });
-    let Some(project) = project else {
-        bail!("pass 'project' or configure project_dir");
-    };
-
-    if !gui_allowed(args) {
-        return Ok(suppressed("launch_kicad_ui", &project));
-    }
-
-    // Prefer the configured KiCad binary, then the usual names on PATH.
-    let candidates: Vec<String> = ctx
-        .config
-        .kicad_binary
-        .clone()
-        .into_iter()
-        .chain(["kicad", "kicad-cli-ui"].iter().map(|s| s.to_string()))
-        .collect();
-
-    for bin in candidates {
-        if spawn_detached(Path::new(&bin), &[&project]).is_ok() {
-            return Ok(json!({
-                "status": "launched",
-                "binary": bin,
-                "project": project,
-                "wait_ready": get_bool(args, "wait_ready").unwrap_or(false),
-            }));
-        }
-    }
-
-    Ok(json!({
-        "status": "not_launched",
-        "project": project,
-        "reason": "no KiCad GUI binary found on PATH; set kicad_binary in the config",
-    }))
 }
 
 fn open_viewer(args: &Value) -> Result<Value> {

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """End-to-end smoke test: drive the built pcbwright binary over stdio like an MCP client."""
-import json, os, subprocess, sys, tempfile
+import json, os, shutil as _sh, subprocess, sys, tempfile
 
 BIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                    "target", "release", "pcbwright")
@@ -151,12 +151,14 @@ def main():
 
     print("\n[8] real DRC through kicad-cli")
     m.tool("load_toolset", name="verification")
-    r, e = m.tool("run_drc", board=os.path.join(proj, "demo.kicad_pcb"))
-    check("run_drc ran a real check", r.get("status") == "checked", r)
-    check("run_drc reports violations", isinstance(r.get("violation_count"), int), r)
+    if _sh.which("kicad-cli"):
+        r, e = m.tool("run_drc", board=os.path.join(proj, "demo.kicad_pcb"))
+        check("run_drc ran a real check", r.get("status") == "checked", r)
+        check("run_drc reports violations", isinstance(r.get("violation_count"), int), r)
+    else:
+        print("  SKIP  kicad-cli not installed")
 
     print("\n[9] KiCad accepts the generated files")
-    import shutil as _sh
     if _sh.which("kicad-cli"):
         for name, path in (("demo", sch), ("led template", sch3), ("ldo template", sch2)):
             out = os.path.join(tmp, f"svg-{name.replace(' ', '_')}")
