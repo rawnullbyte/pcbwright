@@ -8,6 +8,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Needed by the release job to create a GitHub Release and upload assets.
+permissions:
+  contents: write
+
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
