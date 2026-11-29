@@ -109,10 +109,13 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             archive: tar.gz
+          # Both Apple targets build on the current macOS runner: the arm64
+          # host cross-compiles to x86_64. macos-13 is being retired and leaves
+          # jobs queued indefinitely.
           - os: macos-latest
             target: aarch64-apple-darwin
             archive: tar.gz
-          - os: macos-13
+          - os: macos-latest
             target: x86_64-apple-darwin
             archive: tar.gz
           - os: windows-latest
